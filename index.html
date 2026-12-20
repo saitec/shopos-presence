@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopOS presence shaders</title>
+<meta name="description" content="The ShopOS orb, built from the shaders behind Lumen's presence: a clear glass bead holding the white mark, iris light turning on its rim.">
+<meta property="og:title" content="ShopOS presence shaders">
+<meta property="og:description" content="The ShopOS orb, built from three shaders. Live study, source and usage guide.">
+<meta property="og:image" content="media/hero.png">
+<style>
+@font-face{font-family:Geist;src:url(demo/fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(demo/fonts/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--night:#0b0b0c;--card:#141416;--pearl:#f4f3f6;--mute:#a19ea8;--line:rgba(255,255,255,.1);--gut:4vw;--pad:clamp(90px,14vh,150px);--r:clamp(28px,2.8vw,40px);--ease:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--night);color:var(--pearl);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2{font-weight:650;letter-spacing:-.03em;line-height:1.02;text-wrap:balance;margin:0}
+h1{font-size:clamp(44px,7.4vw,112px)}
+h2{font-size:clamp(34px,5.2vw,80px)}
+p{text-wrap:pretty}
+.lede{font-size:clamp(19px,2vw,28px);line-height:1.35;color:var(--mute);max-width:34ch}
+.mono{font:13px/1.5 "Geist Mono",ui-monospace,monospace;color:var(--mute)}
+video,img{display:block;width:100%;height:auto}
+
+header{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px var(--gut);pointer-events:none}
+header>*{pointer-events:auto}
+header img{height:21px;width:auto}
+.glass{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;text-decoration:none;font-size:15px;background:rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.1);-webkit-backdrop-filter:blur(2px) saturate(1.3);backdrop-filter:blur(2px) saturate(1.3);transition:background .35s var(--ease)}
+.glass:hover{background:rgba(255,255,255,.13)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;background:#fff;color:#0b0b0c;text-decoration:none;font-weight:550;transition:transform .35s cubic-bezier(.34,1.5,.64,1)}
+.btn:active{transform:scale(.97)}
+a:focus-visible{outline:2px solid var(--pearl);outline-offset:3px}
+
+section{padding:var(--pad) var(--gut)}
+.hero{min-height:100svh;display:grid;align-content:center;justify-items:center;text-align:center;gap:clamp(20px,3.8vh,40px);padding-top:110px}
+.hero .lede{margin:0 auto}
+.stage{width:min(1240px,100%);aspect-ratio:16/10;border-radius:var(--r);overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px var(--line);margin-top:clamp(10px,3vh,30px)}
+.stage iframe{width:100%;height:100%;border:0;display:block}
+
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:center;max-width:1240px;margin:0 auto}
+.split.flip>.media{order:2}
+.media{border-radius:var(--r);overflow:hidden;background:#000;box-shadow:inset 0 0 0 1px var(--line)}
+.copy{display:grid;gap:22px}
+.copy p{margin:0;max-width:52ch;color:#d9d7dd}
+
+.modes{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--line)}
+.modes li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.modes img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.modes b{font-weight:600}
+.modes .mono{display:block}
+.ship{color:var(--pearl)}
+
+.states{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;align-items:center}
+.bar{height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:rgba(244,243,246,.85)}
+
+.layers{max-width:1240px;margin:0 auto;display:grid;gap:clamp(60px,10vh,120px)}
+.layers h3{font-size:clamp(24px,2.9vw,44px);line-height:1.08;font-weight:650;letter-spacing:-.02em;margin:0}
+
+.colours{max-width:1240px;margin:clamp(30px,5vh,60px) auto 0;border-radius:var(--r);overflow:hidden}
+.use{max-width:1240px;margin:0 auto;display:grid;gap:40px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 48px;margin:0;padding:0;list-style:none;counter-reset:r}
+.rules li{padding:18px 0;border-top:1px solid var(--line);color:#d9d7dd}
+.rules b{color:var(--pearl);font-weight:600}
+pre{margin:0;padding:22px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;font:13px/1.7 "Geist Mono",ui-monospace,monospace;color:#d9d7dd}
+
+footer{padding:60px var(--gut) 80px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between;align-items:flex-end}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+footer a{text-decoration:none;color:var(--mute)}
+footer a:hover{color:var(--pearl)}
+
+@media(max-width:820px){.split{grid-template-columns:minmax(0,1fr)}.split.flip>.media{order:0}.stage{aspect-ratio:9/14}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img src="demo/wordmark.svg" alt="ShopOS">
+  <a class="glass" href="https://github.com/saitec/shopos-presence">Source on GitHub</a>
+</header>
+
+<section class="hero">
+  <h1>The ShopOS orb, from three shaders.</h1>
+  <p class="lede">A clear glass bead holds the white mark, and light turns on its rim. Rebuilt from Lumen's presence, open to read and to use.</p>
+  <a class="btn" href="demo/">Open the live study</a>
+  <div class="stage"><iframe src="demo/?embed&mark=bead-glass&state=musing&mood=lilac" title="Live study of the ShopOS orb" loading="lazy" allow="fullscreen"></iframe></div>
+</section>
+
+<section>
+  <div class="split">
+    <div class="media"><video src="media/modes.mp4" poster="media/mode-glass-orb.png" autoplay muted loop playsinline aria-label="The four modes in turn"></video></div>
+    <div class="copy">
+      <h2>Four ways to hold the mark.</h2>
+      <p>The two shaders that drew Lumen's orb can be shaped like a bead or like the mark. Only one way keeps the logo white with the light on the glass, so only one ships.</p>
+      <ul class="modes">
+        <li><img src="media/mode-glass-orb.png" alt=""><span><b>Glass orb</b> <span class="mono ship">ships</span><span class="mono">Clear bead, white mark, iris film on the rim</span></span></li>
+        <li><img src="media/mode-heat-orb.png" alt=""><span><b>Heat orb</b><span class="mono">Lumen's orb: the Heatmap fills a round glass</span></span></li>
+        <li><img src="media/mode-heat-mark.png" alt=""><span><b>Heat mark</b><span class="mono">The Heatmap fed the mark, heat wraps the outline</span></span></li>
+        <li><img src="media/mode-glass-mark.png" alt=""><span><b>Glass mark</b><span class="mono">A distance field turns the mark into glass</span></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="split flip">
+    <div class="media"><video src="media/states.mp4" poster="media/mode-heat-mark.png" autoplay muted loop playsinline aria-label="Still, musing, listening, thinking and answer"></video></div>
+    <div class="copy">
+      <h2>It shows what it's doing.</h2>
+      <p>Five states set the heat's speed, contour, glow and angle, and the field's glow and swirl, through springs. Thinking runs the heat at 2.2× and swings it a quarter turn. Answer flashes once as the result arrives.</p>
+      <div class="states" id="states" aria-label="Heat speed by state"></div>
+      <p class="mono">Heat speed by state, from the HEAT table in demo/app.js</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="layers">
+    <h2>Three shaders, stacked.</h2>
+    <div class="split">
+      <div class="media"><video src="media/orb.mp4" poster="media/mode-glass-orb.png" autoplay muted loop playsinline aria-label="The glass orb turning"></video></div>
+      <div class="copy">
+        <h3>The field and the glass</h3>
+        <p>One WebGL 1 pass paints the night, a pool of light under the orb, a soft light after the cursor, a vignette and grain. Its glass branch draws the bead: a sphere's normal, fresnel, a specular highlight and a thin film. For ShopOS the glass is clear, and the film turns between two iris colours, held to the outer fifth of the bead.</p>
+        <p class="mono">demo/shaders.js · ambientFrag</p>
+      </div>
+    </div>
+    <div class="split flip">
+      <div class="media"><video src="media/heatmark.mp4" poster="media/mode-heat-mark.png" autoplay muted loop playsinline aria-label="The heat mark, thinking"></video></div>
+      <div class="copy">
+        <h3>The heat</h3>
+        <p>Paper Shaders' Heatmap reads an image, not a shape. The image is blurred three ways into red, green and blue (the shape, a 150px glow and an 18px contour). Three shadow shapes then sweep through it a third of a loop apart, and the heat is mapped onto five stops built from the light colour.</p>
+        <p class="mono">demo/shaders.js · heatmapFrag, paperVert · Apache-2.0</p>
+      </div>
+    </div>
+    <div class="split">
+      <div class="media"><video src="media/surge.mp4" poster="media/surge.png" autoplay muted loop playsinline aria-label="A surge running round the edge of the screen"></video></div>
+      <div class="copy">
+        <h3>The edge</h3>
+        <p>The same Heatmap, fed a rectangle the shape of the window, drawn small, scaled past the edges and blurred: the perimeter. A tap on the orb sends one surge round it, turning it 12° and growing it a quarter.</p>
+        <p class="mono">demo/app.js · edgeHeat</p>
+      </div>
+    </div>
+  </div>
+  <div class="colours"><img src="media/colours.png" alt="The glass orb in nine light colours, all from the ShopOS iris" loading="lazy"></div>
+</section>
+
+<section>
+  <div class="use">
+    <h2>How to use it.</h2>
+    <ul class="rules">
+      <li><b>Ship the glass orb.</b> Heat mark, glass mark and colour on mark put light on the logo. They stay in the study.</li>
+      <li><b>One orb a screen.</b> The edge glow is the perimeter form of light, so with it there are no rays and no sunlight.</li>
+      <li><b>Iris only.</b> Nine pairs from the iris, no green. Lumen's rainbow film holds green, so ShopOS drops it.</li>
+      <li><b>Match the state to the work.</b> Still at rest, listening while someone speaks, thinking while work runs. Never loop states for show.</li>
+      <li><b>Keep it fast.</b> As built, the edge glow is a full-screen layer, blurred and blended while it moves. On a page, draw the perimeter another way.</li>
+      <li><b>Still under reduced motion.</b> The orb holds its state and still reads.</li>
+    </ul>
+    <pre>demo/?mark=bead-glass&amp;state=musing&amp;mood=lilac   bead-glass | bead-heat | heat | glass
+demo/?embed                                      no header, for an iframe
+demo/?bare                                       no controls
+demo/?capture                                    window.__advance(ms, frames)</pre>
+    <p><a class="btn" href="https://github.com/saitec/shopos-presence/blob/main/docs/USAGE.md">Read the full guide</a></p>
+  </div>
+</section>
+
+<footer>
+  <img src="demo/wordmark.svg" alt="ShopOS" style="height:20px;width:auto">
+  <nav>
+    <a href="https://github.com/saitec/shopos-presence">GitHub</a>
+    <a href="https://github.com/saitec/shopos-presence/tree/main/source">Original shaders</a>
+    <a href="https://github.com/paper-design/shaders">Paper Shaders</a>
+    <a href="https://os.lumenridge.studio/">Lumen</a>
+    <a href="https://github.com/saitec/shopos-presence/blob/main/NOTICE">Licences</a>
+  </nav>
+</footer>
+
+<script>
+{
+  const speed = [['Still', 0.5], ['Musing', 1.1], ['Listening', 0.7], ['Thinking', 2.2], ['Answer', 0.45]];
+  document.getElementById('states').innerHTML = speed.map(([n, v]) =>
+    `<div class="row"><span class="mono">${n} ${v}×</span><span class="bar"><i style="width:${(v / 2.2) * 100}%"></i></span></div>`).join('');
+}
+</script>
+</body>
+</html>

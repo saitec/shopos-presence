@@ -1,0 +1,24 @@
+ShopOS presence shaders
+
+The MIT licence in LICENSE covers the code in this repository except the parts below.
+
+Paper Shaders
+  demo/shaders.js (heatmapFrag, paperVert), source/paper-heatmap.frag and
+  source/paper-mount.vert, and the image preparation in demo/app.js (prepImage),
+  are from Paper Shaders (@paper-design/shaders 0.0.84), copyright Paper Design,
+  licensed under the Apache License, Version 2.0:
+  https://www.apache.org/licenses/LICENSE-2.0
+  Changes: the colour count is fixed at 10, the vertex shader is trimmed to the
+  outputs the Heatmap reads, and the image preparation draws from a canvas.
+
+Simplex noise
+  snoise in demo/shaders.js and source/lumen-ambient.frag is Ashima Arts' and
+  Stefan Gustavson's webgl-noise, MIT licence.
+
+Geist and Geist Mono
+  demo/fonts/*.woff2 are licensed under the SIL Open Font License 1.1;
+  see demo/fonts/OFL.txt.
+
+The ShopOS name, mark and wordmark
+  are trademarks of ShopOS and are not covered by the MIT licence. Use them
+  only as the ShopOS Design System allows.
