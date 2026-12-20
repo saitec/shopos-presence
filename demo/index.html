@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopOS presence shaders</title>
+<meta name="claude:search" content="A live shader study of the ShopOS mark as an ambient AI presence: an animated heat glow around the white logo, a liquid-glass version of the mark, a perimeter glow and a dark ambient field. You switch the presence state, the light colour and each shader layer. It looks like a voice assistant orb, rebuilt around a logo.">
+<style>
+@font-face{font-family:Geist;src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--night:#0b0b0c;--pearl:#f4f3f6;--mute:#a19ea8;--line:rgba(255,255,255,.12);--lens:rgba(255,255,255,.06);--mood-a:#C9B8F0;--mood-b:#A8E6E2;--ease:cubic-bezier(.22,1,.36,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--night);color:var(--pearl);font:16px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+#field{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+.heat-field{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;mix-blend-mode:screen;opacity:.36;transition:opacity 1.4s var(--ease)}
+[data-presence=thinking] .heat-field{opacity:.5}
+[data-presence=answer] .heat-field{opacity:.44}
+[data-edge=off] .heat-field{opacity:0}
+#edge-inner{position:absolute;inset:0;transform-origin:center}
+#edge-inner>div{position:absolute;left:50%;top:50%;transform-origin:center;filter:saturate(1.35) blur(6px)}
+#edge-inner canvas{display:block}
+
+#presence{position:fixed;left:0;top:0;z-index:5;width:420px;height:420px;pointer-events:none;transform-origin:center;will-change:transform}
+#presence>*{position:absolute;inset:0}
+#mark-heat{-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent)}
+#mark-heat canvas{display:block}
+#mark-core{background:radial-gradient(circle at 40% 32%,color-mix(in oklab,var(--mood-a) 55%,white),var(--mood-a) 58%,color-mix(in oklab,var(--mood-a) 62%,black));-webkit-mask:var(--mask) center/100% 100% no-repeat;mask:var(--mask) center/100% 100% no-repeat;filter:blur(2px);opacity:0;transition:opacity .8s var(--ease)}
+#mark-ink{transition:opacity .8s var(--ease)}
+[data-mark=heat][data-fill=heat] #mark-ink{opacity:0}
+[data-mark=heat][data-fill=heat] #mark-core{opacity:.3}
+[data-mark=bead-heat] #mark-core{opacity:.9;inset:16%;border-radius:50%;-webkit-mask:none;mask:none;filter:blur(18px)}
+[data-mark=bead-heat] #presence{border-radius:50%;background:rgba(244,239,248,.05)}
+[data-mark=bead-heat] #mark-heat{-webkit-mask:radial-gradient(closest-side,#000 98%,transparent);mask:radial-gradient(closest-side,#000 98%,transparent)}
+#mark-heat{transition:opacity .6s var(--ease)}
+.pill:disabled{opacity:.35;cursor:default}
+[data-embed] header,[data-embed] .hint{display:none}
+[data-bare] header,[data-bare] .hint,[data-bare] .dock{display:none}
+#hit{inset:22%;border:0;border-radius:50%;background:none;cursor:pointer;pointer-events:auto}
+#hit:focus-visible{outline:2px solid var(--pearl);outline-offset:6px}
+
+header{position:fixed;z-index:10;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px clamp(16px,3vw,32px)}
+header img{height:22px;width:auto;display:block}
+.lens{background:var(--lens);border:1px solid var(--line);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2)}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;cursor:pointer;font-size:14px;transition:background .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)}
+.pill:hover{background:rgba(255,255,255,.1)}
+.pill[aria-pressed=true]{background:rgba(255,255,255,.92);color:#0b0b0c;border-color:transparent}
+.pill:focus-visible,#mood-row button:focus-visible{outline:2px solid var(--pearl);outline-offset:2px}
+
+.dock{position:fixed;z-index:10;left:50%;bottom:clamp(12px,3vh,28px);transform:translateX(-50%);width:min(1100px,calc(100% - 24px));display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;padding:10px;border-radius:28px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+.group .pill{background:transparent;border:1px solid transparent}
+.group .pill:hover{background:rgba(255,255,255,.08)}
+.group .pill[aria-pressed=true]{background:rgba(255,255,255,.92);color:#0b0b0c}
+.sep{width:1px;align-self:stretch;background:var(--line)}
+#mood-row{display:flex;gap:4px}
+#mood-row button{width:44px;height:44px;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;padding:0}
+#mood-row button::after{content:"";width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--a),var(--b));box-shadow:0 0 0 1px rgba(255,255,255,.16);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+#mood-row button[aria-pressed=true]::after{transform:scale(1.25);box-shadow:0 0 0 2px var(--night),0 0 0 3.5px var(--pearl)}
+
+dialog{max-width:min(640px,calc(100% - 32px));max-height:calc(100% - 48px);padding:28px;border-radius:24px;color:var(--pearl);background:rgba(18,18,20,.86);border:1px solid var(--line);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-size:28px;line-height:1.1;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+dialog h3{font-size:17px;font-weight:600;margin:22px 0 4px}
+dialog p{margin:0 0 8px;color:#d8d6dc;max-width:62ch}
+dialog .src{font:13px/1.5 "Geist Mono",ui-monospace,monospace;color:var(--mute)}
+dialog a{color:var(--pearl)}
+dialog .close{position:absolute;top:14px;right:14px}
+.hint{position:fixed;z-index:9;left:0;right:0;text-align:center;top:calc(46% + 22vmin);font-size:13px;color:rgba(244,243,246,.5);pointer-events:none;transition:opacity 1s}
+.nogl{display:none;position:fixed;inset:0;z-index:8;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+[data-nogl] .nogl{display:grid}
+@media(max-width:700px){[data-embed] .dock{display:none}.hint{display:none}.sep{display:none}.dock{gap:4px;border-radius:22px}.pill{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="heat-field" aria-hidden="true"><div id="edge-inner"><div></div></div></div>
+
+<div id="presence">
+  <div id="mark-core" aria-hidden="true"></div>
+  <div id="mark-heat" aria-hidden="true"></div>
+  <canvas id="mark-ink" aria-hidden="true"></canvas>
+  <button id="hit" aria-label="Surge the glow"></button>
+</div>
+<p class="hint">Tap the mark to surge. Keys 1 to 5 switch state.</p>
+<div class="nogl"><p>This study needs WebGL 2. Open it in a current Chrome, Safari or Firefox.</p></div>
+
+<header>
+  <img src="wordmark.svg" alt="ShopOS">
+  <button id="open-about" class="pill lens">The shaders</button>
+</header>
+
+<nav class="dock lens" aria-label="Controls">
+  <div class="group" role="group" aria-label="Presence state">
+    <button class="pill" data-set="state:still">Still</button>
+    <button class="pill" data-set="state:musing">Musing</button>
+    <button class="pill" data-set="state:listening">Listening</button>
+    <button class="pill" data-set="state:thinking">Thinking</button>
+    <button class="pill" data-set="state:answer">Answer</button>
+  </div>
+  <span class="sep"></span>
+  <div class="group" role="group" aria-label="Light colour"><div id="mood-row"></div></div>
+  <span class="sep"></span>
+  <div class="group" role="group" aria-label="Mark and layers">
+    <button class="pill" data-set="mark:bead-glass">Glass orb</button>
+    <button class="pill" data-set="mark:bead-heat">Heat orb</button>
+    <button class="pill" data-set="mark:heat">Heat mark</button>
+    <button class="pill" data-set="mark:glass">Glass mark</button>
+    <button class="pill" data-flip="edge">Edge glow</button>
+    <button class="pill" data-flip="silk">Silk field</button>
+    <button class="pill" data-flip="fill">Colour on mark</button>
+  </div>
+</nav>
+
+<dialog id="about" aria-labelledby="about-title">
+  <button id="close-about" class="pill lens close" aria-label="Close">Close</button>
+  <h2 id="about-title">Three shaders, one mark</h2>
+  <p>The presence from os.lumenridge.studio, rebuilt with the ShopOS mark in place of the orb. Four ways to hold the mark, two layers of light around it.</p>
+
+  <h3>Glass orb</h3>
+  <p>The ShopOS orb: a clear glass bead holding the white mark, with a thin film of iris turning on its rim. It is the original liquid-glass orb branch of the ambient shader, made clear, with the colour held to the rim. This is the one to ship.</p>
+
+  <h3>Heat orb</h3>
+  <p>Lumen's own orb: Paper Shaders' Heatmap on a circle, inside a round glass, with the white mark set in it. Colour fills the bead rather than running round its rim.</p>
+
+  <h3>Heat mark and glass mark</h3>
+  <p>The same two shaders shaped like the mark itself. The Heatmap gets the mark as its image, so the heat wraps the outline; the glass branch gets a signed distance field of the mark, so the mark becomes a bevelled piece of glass. Colour on mark shows the raw output with colour inside the logo. These are studies: the brand keeps colour off the logo.</p>
+
+  <h3>Ambient field</h3>
+  <p>A full-screen WebGL 1 pass: the night ground, a pool of light under the presence, a soft light that follows the cursor, a vignette and grain. Silk field turns on its domain-warped noise, three octaves of simplex noise warped twice.</p>
+  <p class="src">source/lumen-ambient.frag → shaders.js ambientFrag</p>
+
+  <h3>Edge glow</h3>
+  <p>The Heatmap fed a full-screen rectangle at the nearest of ten aspect ratios, drawn small, scaled up, blurred and screen-blended: the perimeter. Tapping the presence sends a surge through it.</p>
+  <p class="src">source/paper-heatmap.frag, source/paper-mount.vert (Paper Shaders, Apache-2.0)</p>
+
+  <h3>States</h3>
+  <p>Still, Musing, Listening, Thinking and Answer each set the Heatmap's speed, contour, glows and angle through springs, and the field's glow, swirl and size. Listening and Answer feed a stand-in voice level into the energy.</p>
+  <p class="src">Lumen and its shaders were written for <a href="https://os.lumenridge.studio/">os.lumenridge.studio</a>.</p>
+</dialog>
+
+<script src="shaders.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
