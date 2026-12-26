@@ -2,6 +2,8 @@
 
 <h1 align="center">ShopOS presence shaders</h1>
 
+<p align="center"><b>Hosted version:</b> <a href="https://saitec.github.io/shopos-presence/">saitec.github.io/shopos-presence</a> · <b>Cloud artifact version:</b> <a href="https://claude.ai/artifact/2Tq1KrNproABhjiaRDL3x1">on Claude</a></p>
+
 <p align="center">The ShopOS orb, built from the shaders behind Lumen's presence.<br>
 <a href="https://saitec.github.io/shopos-presence/"><b>Showcase</b></a> · <a href="https://saitec.github.io/shopos-presence/demo/"><b>Live study</b></a> · <a href="docs/USAGE.md"><b>How to use it</b></a></p>
 
