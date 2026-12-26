@@ -103,3 +103,5 @@ No build step. Serve the folder (`python3 -m http.server`) and open `/demo/`. It
 - Geist and Geist Mono: SIL Open Font License 1.1.
 
 Code is MIT except as listed in [NOTICE](NOTICE). The ShopOS name and marks are trademarks of ShopOS.
+
+**Guides:** [How to change something](CONTRIBUTING.md) · [notes for agents](AGENTS.md) · [whose work we use](THIRD-PARTY.md)
